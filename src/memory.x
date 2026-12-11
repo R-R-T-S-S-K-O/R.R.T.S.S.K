@@ -1,0 +1,6 @@
+MEMORY
+{
+    FLASH   (rx)  : ORIGIN = 0x10000000, LENGTH = 2M
+    RAM     (rwx) : ORIGIN = 0x20000000, LENGTH = 512K
+    SCRATCH (rwx) : ORIGIN = 0x2007E000, LENGTH = 8K
+}

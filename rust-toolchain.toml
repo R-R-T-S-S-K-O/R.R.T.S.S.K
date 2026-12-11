@@ -1,0 +1,12 @@
+[toolchain]
+channel = "1.100.1" 
+profile = "minimal"
+components = [
+    "rustfmt",
+    "rust-src",
+    "clippy",
+    "llvm-tools",
+]
+targets = [
+    "riscv64gc-unknown-none-elf"
+]

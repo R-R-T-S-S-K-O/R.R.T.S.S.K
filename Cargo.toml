@@ -1,0 +1,24 @@
+[package]
+name    = "rrtssk"
+version = "0.1.0"
+edition = "2024"    # For a bether integration with securiy tools
+license = "Apache-2.0"
+
+[lints.rust]
+missing_docs="forbid"
+
+[lints.clippy]
+missing_safety_doc = "deny"
+missing_errors_doc = "deny"
+missing_panics_doc = "deny"
+
+[features]
+default = []
+rp2350 = []
+
+[dependencies]
+
+[[bin]]
+name = "rrtssk"
+test = false
+bench = false
