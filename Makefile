@@ -1,15 +1,23 @@
 MIRI_TOOLCHAIN := nightly-2026-12-09
 KANI_VERSION   := 0.67.0
 HOST_TARGET    := x86_64-unknown-linux-gnu
-TARGET_RP2350  := targets/riscv32imac-rp2350-hazard3.json
+
+SOC ?= rp2350
+
+ifeq ($(SOC),rp2350)
+	TARGET_SPEC := targets/riscv32imac-rp2350-hazard3.json
+	SOC_FEATURE := rp2350
+else
+	$(error SoC non supportato: '$(SOC)'. Valori validi: rp2350)
+endif
 
 export RUSTC_BOOTSTRAP := 1
 export CARGO_UNSTABLE_JSON_TARGET_SPEC := true
 
-.PHONY: build test miri kani setup
+.PHONY: build test miri lint kani setup
 
 build:
-	cargo build --release --target $(TARGET_RP2350)
+	cargo build --release --target $(TARGET_SPEC) --features $(SOC_FEATURE)
 
 test:
 	cargo test --target $(HOST_TARGET) --config 'unstable.build-std=[]'
@@ -20,7 +28,7 @@ miri:
 
 lint:
 	cargo fmt --all -- --check
-	cargo clippy --all-targets --target $(TARGET_RP2350) -- -D warnings
+	cargo clippy --all-targets --target $(TARGET_SPEC) --features $(SOC_FEATURE) -- -D warnings
 
 kani:
 	cargo kani --target $(HOST_TARGET)

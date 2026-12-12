@@ -14,9 +14,10 @@ missing_panics_doc = "deny"
 
 [features]
 default = []
-rp2350 = []
+rp2350 = ["dep:rp2350-hal"]
 
 [dependencies]
+rp2350-hal = { path = "../libs/soc/rp2350-hal/rust", optional = true }
 
 [[bin]]
 name = "rrtssk"

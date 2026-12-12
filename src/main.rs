@@ -7,6 +7,9 @@ pub mod e_init;
 pub mod k_init;
 pub mod panic;
 
+#[cfg(feature = "rp2350")]
+use rp2350_hal as _;
+
 /// aaaa
 #[inline(never)]
 pub extern "C" fn _kernel_main() -> ! {

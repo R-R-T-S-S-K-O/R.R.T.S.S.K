@@ -15,8 +15,14 @@ fn main() {
 
     match target.as_str() {
         "riscv32imac-rp2350-hazard3" => {
-            fs::copy(manifest_dir.join("src/memory.x"), out_dir.join("memory.x"))
-                .expect("Missing src/memory.x");
+            let hal_linker_dir = PathBuf::from(
+                env::var("DEP_RP2350_HAL_LINKER_DIR")
+                    .expect("Missing DEP_RP2350_HAL_LINKER_DIR from rp2350-hal"),
+            );
+            let memory_x = hal_linker_dir.join("memory.x");
+
+            fs::copy(&memory_x, out_dir.join("memory.x"))
+                .expect("Failed to copy memory.x from rp2350-hal");
 
             let obj_path = out_dir.join("start.o");
             let status = Command::new("clang")
@@ -42,10 +48,9 @@ fn main() {
             println!("cargo:rustc-link-arg=-T{}", ld.display());
             println!("cargo:rustc-link-arg=--nmagic");
 
-            println!("cargo:rerun-if-changed=src/memory.x");
+            println!("cargo:rerun-if-changed={}", memory_x.display());
             println!("cargo:rerun-if-changed=src/linker.ld");
             println!("cargo:rerun-if-changed=src/start.S");
-            println!("cargo:rerun-if-changed=src/image.S");
         }
         "riscv32gc-unknown-none-elf" => {
             let ld = manifest_dir.join("src/linker_gc.ld");

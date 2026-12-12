@@ -1,5 +1,7 @@
 INCLUDE memory.x
 
+REGION_ALIAS("RAM", SRAM0);
+
 ENTRY(_start)
 
 SECTIONS
@@ -20,23 +22,21 @@ SECTIONS
 
     _sidata = LOADADDR(.data);
 
-    .data : {
-        . = ALIGN(4);
+    .data : ALIGN(4) {
         _sdata = .;
-        
+
         *(.data .data.*)
-        
+
         . = ALIGN(4);
         _edata = .;
     } > RAM AT > FLASH
 
-    .bss : {
-        . = ALIGN(4);
+    .bss (NOLOAD) : ALIGN(4) {
         _sbss = .;
-        
+
         *(.bss .bss.*)
         *(COMMON)
-        
+
         . = ALIGN(4);
         _ebss = .;
     } > RAM
