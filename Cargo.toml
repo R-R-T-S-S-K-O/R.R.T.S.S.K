@@ -19,6 +19,9 @@ rp2350 = ["dep:rp2350-hal"]
 [dependencies]
 rp2350-hal = { path = "../libs/soc/rp2350-hal/rust", optional = true }
 
+[build-dependencies]
+cc = "1.16.0"
+
 [[bin]]
 name = "rrtssk"
 test = false

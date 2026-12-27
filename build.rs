@@ -1,62 +1,98 @@
 //! Build script for R.R.T.S.S.K. handling target-specific assembly and linker scripts.
 
 use std::env;
-use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-fn main() {
-    let target = env::var("TARGET").unwrap_or_default();
-    let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
-    let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+const RP2350_RISCV32_START_FILE: &str = "src/soc/rp2350/rp2350_riscv32.S";
+const RP2350_LINKER_SCRIPT: &str = "targets/rp2350/rp2350-riscv32imac.ld";
 
-    println!("cargo:rustc-link-search={}", out_dir.display());
-    println!("cargo:rerun-if-changed=build.rs");
+fn find_rv32_compiler() -> Option<String> {
+    for var in [
+        "CC_riscv32imac_rp2350_hazard3",
+        "CC_riscv32-unknown-none-elf",
+        "CC",
+    ] {
+        if let Ok(val) = env::var(var) {
+            if !val.is_empty() {
+                return Some(val);
+            }
+        }
+    }
+
+    for candidate in [
+        "riscv32-unknown-none-elf-gcc",
+        "riscv32-unknown-elf-gcc",
+        "riscv64-elf-gcc",
+        "clang",
+    ] {
+        if Command::new(candidate)
+            .arg("--version")
+            .output()
+            .is_ok_and(|o| o.status.success())
+        {
+            return Some(candidate.to_string());
+        }
+    }
+
+    None
+}
+
+fn main() {
+    let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
+    let out_dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let target = env::var("TARGET").unwrap_or_default();
+
+    println!("cargo::rerun-if-changed=build.rs");
 
     match target.as_str() {
         "riscv32imac-rp2350-hazard3" => {
-            let hal_linker_dir = PathBuf::from(
-                env::var("DEP_RP2350_HAL_LINKER_DIR")
-                    .expect("Missing DEP_RP2350_HAL_LINKER_DIR from rp2350-hal"),
+            if env::var_os("CARGO_FEATURE_RP2350").is_none() {
+                panic!("Build Error!: target `{target}` requires `--features rp2350`.");
+            }
+
+            let rp2350_hal_linker = PathBuf::from(
+                env::var_os("DEP_RP2350_HAL_LINKER_DIR").expect(
+                    "Build Error!: missing DEP_RP2350_HAL_LINKER_DIR (check `links = \"rp2350-hal\"` in rp2350-hal/rust/Cargo.toml)",
+                ),
             );
-            let memory_x = hal_linker_dir.join("memory.x");
+            let linker_script = manifest_dir.join(RP2350_LINKER_SCRIPT);
+            let start_file = manifest_dir.join(RP2350_RISCV32_START_FILE);
+            let memory_x = rp2350_hal_linker.join("memory.x");
 
-            fs::copy(&memory_x, out_dir.join("memory.x"))
-                .expect("Failed to copy memory.x from rp2350-hal");
+            let compiler = find_rv32_compiler().expect(
+                "Build Error!: no RISC-V compiler found (set CC or install riscv32-unknown-none-elf-gcc / clang)",
+            );
 
-            let obj_path = out_dir.join("start.o");
-            let status = Command::new("clang")
-                .args([
-                    "--target=riscv32-unknown-none-elf",
-                    "-march=rv32imac_zicsr_zifencei_zba_zbb_zbs_zbkb",
-                    "-mabi=ilp32",
-                    "-I",
-                    manifest_dir.join("src").to_str().unwrap(),
-                    "-c",
-                    manifest_dir.join("src/start.S").to_str().unwrap(),
-                    "-o",
-                    obj_path.to_str().unwrap(),
-                ])
-                .status()
-                .expect("Failed to invoke assembler (clang)");
+            let mut asm = cc::Build::new();
+            asm.file(&start_file)
+                .compiler(&compiler)
+                .target("riscv32-unknown-none-elf")
+                .flag("-march=rv32imac_zicsr_zifencei")
+                .flag("-mabi=ilp32")
+                .flag_if_supported("-mno-relax")
+                .cargo_metadata(false);
 
-            assert!(status.success(), "Assembly of src/start.S failed");
+            if compiler.contains("clang") {
+                asm.flag("--target=riscv32-unknown-none-elf");
+            }
 
-            println!("cargo:rustc-link-arg={}", obj_path.display());
+            asm.compile("rp2350_start");
 
-            let ld = manifest_dir.join("src/linker.ld");
-            println!("cargo:rustc-link-arg=-T{}", ld.display());
-            println!("cargo:rustc-link-arg=--nmagic");
+            println!("cargo::rustc-link-search=native={}", out_dir.display());
+            println!("cargo::rustc-link-lib=static:+whole-archive=rp2350_start");
+            println!("cargo::rustc-link-search={}", rp2350_hal_linker.display());
 
-            println!("cargo:rerun-if-changed={}", memory_x.display());
-            println!("cargo:rerun-if-changed=src/linker.ld");
-            println!("cargo:rerun-if-changed=src/start.S");
+            println!("cargo::rustc-link-arg-bins=-T{}", linker_script.display());
+            println!("cargo::rustc-link-arg-bins=--undefined=_picobin_block");
+
+            println!("cargo::rerun-if-changed={}", start_file.display());
+            println!("cargo::rerun-if-changed={}", linker_script.display());
+            println!("cargo::rerun-if-changed={}", memory_x.display());
+            println!("cargo::rerun-if-env-changed=CC");
+            println!("cargo::rerun-if-env-changed=CC_riscv32imac_rp2350_hazard3");
         }
-        "riscv32gc-unknown-none-elf" => {
-            let ld = manifest_dir.join("src/linker_gc.ld");
-            println!("cargo:rustc-link-arg=-T{}", ld.display());
-            println!("cargo:rerun-if-changed=src/linker_gc.ld");
-        }
-        _ => {}
+
+        _ => panic!("Build Error!: unrecognized target {:?}", target),
     }
 }
