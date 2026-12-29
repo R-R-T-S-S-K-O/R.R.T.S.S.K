@@ -5,7 +5,7 @@ edition = "2024"    # For a bether integration with securiy tools
 license = "Apache-2.0"
 
 [lints.rust]
-missing_docs="forbid"
+missing_docs="deny"
 
 [lints.clippy]
 missing_safety_doc = "deny"
