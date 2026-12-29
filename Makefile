@@ -67,3 +67,6 @@ setup:
 		cargo +1.100.1 install --locked kani-verifier --version $(KANI_VERSION); \
 		cargo +1.100.1 kani setup; \
 	fi
+
+clean:
+	cargo clean
