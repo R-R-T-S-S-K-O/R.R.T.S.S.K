@@ -51,7 +51,7 @@ impl Rp2350Uart {
         }
     }
 
-    // TODO #1: Remove once `unlikely` function is implemented. (issue #4)
+    // TODO #1: Remove once `unlikely` function is implemented. (issue #7)
     #[cold]
     #[inline(always)]
     #[allow(missing_docs)]
@@ -64,7 +64,7 @@ impl Rp2350Uart {
         true
     }
 
-    // TODO #2: Remove once `unlikely` function is implemented. (issue #4)
+    // TODO #2: Remove once `unlikely` function is implemented. (issue #7)
     #[cold]
     #[inline(always)]
     #[allow(missing_docs)]
@@ -77,7 +77,7 @@ impl Rp2350Uart {
         true
     }
 
-    // TODO #3: Remove once `unlikely` function is implemented. (issue #4)
+    // TODO #3: Remove once `unlikely` function is implemented. (issue #7)
     #[cold]
     #[inline(always)]
     #[allow(missing_docs)]
