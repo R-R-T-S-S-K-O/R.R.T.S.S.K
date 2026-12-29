@@ -3,6 +3,7 @@
 #![cfg_attr(not(test), no_std)]
 #![cfg_attr(not(test), no_main)]
 
+pub mod hint;
 pub mod e_init;
 pub mod k_init;
 pub mod panic;
