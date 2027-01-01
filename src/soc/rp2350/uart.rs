@@ -9,11 +9,13 @@ use rp2350_hal::{
 };
 
 use core::ffi::c_char;
+use core::mem::{offset_of, size_of};
 
 /// Configuration builder for an RP2350 UART peripheral.
 ///
 /// Provides a high-level interface to configure clock routing and baud rate
 /// parameters before initializing the hardware UART instance.
+#[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct Rp2350Uart {
     /// Uart id (must be 0 or 1).
@@ -121,3 +123,11 @@ impl Rp2350Uart {
         Ok(())
     }
 }
+
+const _ASSERTIONS: () = {
+    assert!(size_of::<Rp2350Uart>() == 16);
+    assert!(offset_of!(Rp2350Uart, uid) == 0);
+    assert!(offset_of!(Rp2350Uart, uauxsrc) == 4);
+    assert!(offset_of!(Rp2350Uart, uperi_clk) == 8);
+    assert!(offset_of!(Rp2350Uart, ubaud) == 12);
+};
