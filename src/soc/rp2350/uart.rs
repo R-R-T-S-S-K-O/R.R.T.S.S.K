@@ -1,5 +1,7 @@
 //! rp2350 UART module
 
+use crate::hint::unlikely;
+
 use rp2350_hal::{
     uart_init, xosc_init, uart_puts,
     XoscStatus, UartStatus,
@@ -51,45 +53,6 @@ impl Rp2350Uart {
         }
     }
 
-    // TODO #1: Remove once `unlikely` function is implemented. (issue #7)
-    #[cold]
-    #[inline(always)]
-    #[allow(missing_docs)]
-    #[must_use = "`RP2350::check_xosc_init()` return must be checked"]
-    fn check_xosc_init(xosc: XoscStatus) -> bool {
-        if xosc != XoscStatus::Ok {
-            return false
-        }
-
-        true
-    }
-
-    // TODO #2: Remove once `unlikely` function is implemented. (issue #7)
-    #[cold]
-    #[inline(always)]
-    #[allow(missing_docs)]
-    #[must_use = "`RP2350::check_uart_init()` return must be checked"]
-    fn check_uart_init(uart: UartStatus) -> bool {
-        if uart != UartStatus::Ok {
-            return false
-        }
-
-        true
-    }
-
-    // TODO #3: Remove once `unlikely` function is implemented. (issue #7)
-    #[cold]
-    #[inline(always)]
-    #[allow(missing_docs)]
-    #[must_use = "`RP2350::check_uart_puts()` return must be checked"]
-    fn check_uart_puts(puts: UartStatus) -> bool {
-        if puts != UartStatus::Ok {
-            return false
-        }
-
-        true
-    }
-
     /// Match the `uid` (u32) param to `UartId`required by `uart_init()`.
     fn match_to_uartid(uid: u32) -> Result<UartId, ()> {
         match uid {
@@ -112,7 +75,7 @@ impl Rp2350Uart {
     pub fn init(&self) -> Result<(), Rp2350UartErrors> {
         // SAFTY: Calling extern function `xosc_init()`.
         let xosc_st: XoscStatus = unsafe { xosc_init() };
-        if Self::check_xosc_init(xosc_st) == false {
+        if unlikely(xosc_st != XoscStatus::Ok) {
             return Err(Rp2350UartErrors::XoscInitFailed);
         }
 
@@ -124,7 +87,7 @@ impl Rp2350Uart {
                 self.uperi_clk, self.ubaud
             )
         };
-        if Self::check_uart_init(uart_st) == false {
+        if unlikely(uart_st != UartStatus::Ok) {
             return Err(Rp2350UartErrors::UartInitFailed);
         }
 
@@ -151,7 +114,7 @@ impl Rp2350Uart {
             // Uses `c_char` to match the C `const char*` signature expected by `uart_puts`
             uart_puts(id, msg.as_ptr() as *const c_char)
         };
-        if Self::check_uart_puts(puts_st) == false {
+        if unlikely(puts_st != UartStatus::Ok) {
             return Err(Rp2350UartErrors::PutsFailed);
         }
 
